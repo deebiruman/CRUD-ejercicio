@@ -1,4 +1,5 @@
 <script setup>
+import { reactive } from 'vue';
 import { Link } from '@inertiajs/vue3';
 
 const props = defineProps({
@@ -24,15 +25,146 @@ const props = defineProps({
     },
 });
 
+const maxPhotoBytes = 2 * 1024 * 1024;
+const allowedPhotoMimeTypes = ['image/jpeg', 'image/png', 'image/webp'];
+const lettersRegex = /^[\p{L}\s]+$/u;
+const emailRegex = /^[^\s@]+@(?:[^\s@.]+\.)+[A-Za-z]{2,}$/;
+const letterFields = [
+    { key: 'nombre', label: 'Nombre(s) *' },
+    { key: 'primer_apellido', label: 'Primer apellido *' },
+    { key: 'segundo_apellido', label: 'Segundo apellido *' },
+];
+const requiredFields = [
+    'nombre',
+    'primer_apellido',
+    'segundo_apellido',
+    'email',
+    'idcargo',
+    'idnivel',
+    'fecha_contraracion',
+];
+
+const clientErrors = reactive({});
+const blockedCharWarnings = reactive({
+    nombre: false,
+    primer_apellido: false,
+    segundo_apellido: false,
+});
+
+const getLocalToday = () => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+
+    return `${year}-${month}-${day}`;
+};
+
+const maxHireDate = getLocalToday();
+
 const formatMoney = (value) => Number(value).toLocaleString('es-MX', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
 });
 
+const fieldError = (field) => clientErrors[field] || props.form.errors[field] || '';
+
+const inputClass = (field, extra = '') => [
+    'w-full rounded-md border px-3 py-2 text-sm focus:outline-none transition',
+    extra,
+    fieldError(field)
+        ? 'border-red-500 bg-red-50/40 focus:border-red-600'
+        : 'border-slate-300 focus:border-slate-900',
+];
+
+const validateField = (field) => {
+    const raw = props.form[field];
+    const value = raw === null || raw === undefined ? '' : String(raw).trim();
+
+    if (value === '') {
+        clientErrors[field] = 'Este campo es obligatorio.';
+        return false;
+    }
+
+    if (['nombre', 'primer_apellido', 'segundo_apellido'].includes(field) && !lettersRegex.test(value)) {
+        clientErrors[field] = 'Solo se permiten letras y espacios.';
+        return false;
+    }
+
+    if (field === 'email' && !emailRegex.test(value)) {
+        clientErrors.email = 'El correo debe incluir un dominio válido (ej. usuario@dominio.com).';
+        return false;
+    }
+
+    if (field === 'fecha_contraracion' && value > getLocalToday()) {
+        clientErrors.fecha_contraracion = 'La fecha de contratación no puede ser posterior a la fecha actual.';
+        return false;
+    }
+
+    delete clientErrors[field];
+    return true;
+};
+
+const validate = () => {
+    let isValid = !clientErrors.foto;
+    for (const field of requiredFields) {
+        if (!validateField(field)) {
+            isValid = false;
+        }
+    }
+    return isValid;
+};
+
+const onLetterOnlyInput = (field, event) => {
+    const raw = event.target.value;
+    const sanitized = raw.replace(/[^\p{L}\s]/gu, '');
+
+    blockedCharWarnings[field] = raw !== sanitized;
+    props.form[field] = sanitized;
+
+    if (event.target.value !== sanitized) {
+        event.target.value = sanitized;
+    }
+
+    if (sanitized.trim() !== '') {
+        delete clientErrors[field];
+    }
+};
+
+const onFieldChange = (field) => {
+    if (clientErrors[field]) {
+        validateField(field);
+    }
+};
+
 const onFileChange = (event) => {
     const file = event.target.files?.[0] ?? null;
+
+    if (!file) {
+        props.form.foto = null;
+        delete clientErrors.foto;
+        return;
+    }
+
+    if (!allowedPhotoMimeTypes.includes(file.type)) {
+        props.form.foto = null;
+        event.target.value = '';
+        clientErrors.foto = 'La foto debe ser de tipo JPG, PNG o WEBP.';
+        return;
+    }
+
+    if (file.size > maxPhotoBytes) {
+        props.form.foto = null;
+        event.target.value = '';
+        clientErrors.foto = 'La foto no debe superar los 2 MB.';
+        return;
+    }
+
+    delete clientErrors.foto;
     props.form.foto = file;
 };
+
+defineExpose({ validate });
 </script>
 
 <template>
@@ -47,44 +179,23 @@ const onFileChange = (event) => {
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div>
-            <label for="nombre" class="block text-sm font-medium text-slate-700 mb-1">Nombre(s) *</label>
+        <div v-for="field in letterFields" :key="field.key">
+            <label :for="field.key" class="block text-sm font-medium text-slate-700 mb-1">{{ field.label }}</label>
             <input
-                id="nombre"
-                v-model="form.nombre"
+                :id="field.key"
+                :value="form[field.key]"
                 type="text"
                 required
-                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                pattern="[A-Za-zÁÉÍÓÚáéíóúÜüÑñ\s]+"
+                title="Solo se permiten letras y espacios."
+                :class="inputClass(field.key)"
+                @input="onLetterOnlyInput(field.key, $event)"
+                @blur="validateField(field.key)"
             >
-            <p v-if="form.errors.nombre" class="mt-1 text-xs text-red-600">{{ form.errors.nombre }}</p>
-        </div>
-
-        <div>
-            <label for="primer_apellido" class="block text-sm font-medium text-slate-700 mb-1">Primer apellido *</label>
-            <input
-                id="primer_apellido"
-                v-model="form.primer_apellido"
-                type="text"
-                required
-                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-            >
-            <p v-if="form.errors.primer_apellido" class="mt-1 text-xs text-red-600">
-                {{ form.errors.primer_apellido }}
+            <p v-if="blockedCharWarnings[field.key]" class="mt-1 text-xs text-amber-700">
+                Solo se permiten letras y espacios (no números ni caracteres especiales).
             </p>
-        </div>
-
-        <div>
-            <label for="segundo_apellido" class="block text-sm font-medium text-slate-700 mb-1">Segundo apellido *</label>
-            <input
-                id="segundo_apellido"
-                v-model="form.segundo_apellido"
-                type="text"
-                required
-                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-            >
-            <p v-if="form.errors.segundo_apellido" class="mt-1 text-xs text-red-600">
-                {{ form.errors.segundo_apellido }}
-            </p>
+            <p v-if="fieldError(field.key)" class="mt-1 text-xs text-red-600">{{ fieldError(field.key) }}</p>
         </div>
 
         <div>
@@ -94,9 +205,13 @@ const onFileChange = (event) => {
                 v-model="form.email"
                 type="email"
                 required
-                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                pattern="[^\s@]+@(?:[^\s@.]+\.)+[A-Za-z]{2,}"
+                title="Ingresa un correo válido con dominio, por ejemplo: usuario@dominio.com"
+                :class="inputClass('email')"
+                @blur="validateField('email')"
+                @input="onFieldChange('email')"
             >
-            <p v-if="form.errors.email" class="mt-1 text-xs text-red-600">{{ form.errors.email }}</p>
+            <p v-if="fieldError('email')" class="mt-1 text-xs text-red-600">{{ fieldError('email') }}</p>
         </div>
 
         <div>
@@ -105,14 +220,16 @@ const onFileChange = (event) => {
                 id="idcargo"
                 v-model="form.idcargo"
                 required
-                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm bg-white focus:border-slate-900 focus:outline-none"
+                :class="inputClass('idcargo', 'bg-white')"
+                @change="onFieldChange('idcargo')"
+                @blur="validateField('idcargo')"
             >
                 <option value="">Selecciona un cargo</option>
                 <option v-for="cargo in cargos" :key="cargo.idcargo" :value="cargo.idcargo">
                     {{ cargo.nombre_cargo }}
                 </option>
             </select>
-            <p v-if="form.errors.idcargo" class="mt-1 text-xs text-red-600">{{ form.errors.idcargo }}</p>
+            <p v-if="fieldError('idcargo')" class="mt-1 text-xs text-red-600">{{ fieldError('idcargo') }}</p>
         </div>
 
         <div>
@@ -121,14 +238,16 @@ const onFileChange = (event) => {
                 id="idnivel"
                 v-model="form.idnivel"
                 required
-                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm bg-white focus:border-slate-900 focus:outline-none"
+                :class="inputClass('idnivel', 'bg-white')"
+                @change="onFieldChange('idnivel')"
+                @blur="validateField('idnivel')"
             >
                 <option value="">Selecciona un nivel</option>
                 <option v-for="nivel in niveles" :key="nivel.idnivel" :value="nivel.idnivel">
                     Nivel {{ nivel.idnivel }} — ${{ formatMoney(nivel.salario) }}
                 </option>
             </select>
-            <p v-if="form.errors.idnivel" class="mt-1 text-xs text-red-600">{{ form.errors.idnivel }}</p>
+            <p v-if="fieldError('idnivel')" class="mt-1 text-xs text-red-600">{{ fieldError('idnivel') }}</p>
         </div>
 
         <div>
@@ -139,11 +258,14 @@ const onFileChange = (event) => {
                 id="fecha_contraracion"
                 v-model="form.fecha_contraracion"
                 type="date"
+                :max="maxHireDate"
                 required
-                class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+                :class="inputClass('fecha_contraracion')"
+                @change="onFieldChange('fecha_contraracion')"
+                @blur="validateField('fecha_contraracion')"
             >
-            <p v-if="form.errors.fecha_contraracion" class="mt-1 text-xs text-red-600">
-                {{ form.errors.fecha_contraracion }}
+            <p v-if="fieldError('fecha_contraracion')" class="mt-1 text-xs text-red-600">
+                {{ fieldError('fecha_contraracion') }}
             </p>
         </div>
 
@@ -154,11 +276,16 @@ const onFileChange = (event) => {
             <input
                 id="foto"
                 type="file"
-                accept="image/*"
-                class="w-full rounded-md border border-slate-300 px-3 py-1.5 text-sm file:mr-3 file:rounded file:border-0 file:bg-slate-100 file:px-3 file:py-1 file:text-xs file:font-medium"
+                accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp"
+                :class="[
+                    'w-full rounded-md border px-3 py-1.5 text-sm file:mr-3 file:rounded file:border-0 file:bg-slate-100 file:px-3 file:py-1 file:text-xs file:font-medium',
+                    fieldError('foto')
+                        ? 'border-red-500 bg-red-50/40'
+                        : 'border-slate-300',
+                ]"
                 @change="onFileChange"
             >
-            <p v-if="form.errors.foto" class="mt-1 text-xs text-red-600">{{ form.errors.foto }}</p>
+            <p v-if="fieldError('foto')" class="mt-1 text-xs text-red-600">{{ fieldError('foto') }}</p>
         </div>
     </div>
 

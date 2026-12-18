@@ -1,7 +1,9 @@
 <script setup>
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import ConfirmDeleteModal from '@/Components/ConfirmDeleteModal.vue';
 import Pagination from '@/Components/Pagination.vue';
+import { useConfirmDelete } from '@/Composables/useConfirmDelete';
 
 defineProps({
     niveles: {
@@ -10,15 +12,19 @@ defineProps({
     },
 });
 
+const { deleteModal, openDeleteModal, closeDeleteModal, confirmDelete } = useConfirmDelete();
+
 const formatMoney = (value) => Number(value).toLocaleString('es-MX', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
 });
 
 const destroyNivel = (nivel) => {
-    if (confirm('¿Eliminar este nivel?')) {
-        router.delete(`/niveles/${nivel.idnivel}`);
-    }
+    openDeleteModal({
+        url: `/niveles/${nivel.idnivel}`,
+        title: 'Eliminar nivel',
+        detail: `Nivel #${nivel.idnivel} — Salario $${formatMoney(nivel.salario)}`,
+    });
 };
 </script>
 
@@ -77,5 +83,16 @@ const destroyNivel = (nivel) => {
         </div>
 
         <Pagination :links="niveles.links" />
+
+        <ConfirmDeleteModal
+            :show="deleteModal.show"
+            :title="deleteModal.title"
+            :message="deleteModal.message"
+            :detail="deleteModal.detail"
+            :confirm-text="deleteModal.confirmText"
+            :processing="deleteModal.processing"
+            @cancel="closeDeleteModal"
+            @confirm="confirmDelete"
+        />
     </AppLayout>
 </template>

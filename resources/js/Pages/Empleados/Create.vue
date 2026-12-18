@@ -1,4 +1,5 @@
 <script setup>
+import { ref } from 'vue';
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import EmpleadoForm from '@/Components/EmpleadoForm.vue';
@@ -25,7 +26,13 @@ const form = useForm({
     foto: null,
 });
 
+const empleadoFormRef = ref(null);
+
 const submit = () => {
+    if (!empleadoFormRef.value?.validate()) {
+        return;
+    }
+
     form.post('/empleados');
 };
 </script>
@@ -37,8 +44,8 @@ const submit = () => {
         <div class="max-w-3xl mx-auto bg-white rounded-lg border border-slate-200 shadow-xs p-6">
             <h1 class="text-xl font-bold text-slate-900 mb-6">Registrar empleado</h1>
 
-            <form class="space-y-4" @submit.prevent="submit">
-                <EmpleadoForm :form="form" :cargos="cargos" :niveles="niveles" />
+            <form class="space-y-4" novalidate @submit.prevent="submit">
+                <EmpleadoForm ref="empleadoFormRef" :form="form" :cargos="cargos" :niveles="niveles" />
 
                 <div class="flex justify-end gap-2 pt-4">
                     <Link

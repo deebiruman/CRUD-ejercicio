@@ -23,15 +23,44 @@ class StoreEmpleadoRequest extends FormRequest
      */
     public function rules(): array
     {
+        $nameRules = ['required', 'string', 'max:255', 'regex:/^[\p{L}\s]+$/u'];
+
         return [
-            'nombre' => ['required', 'string', 'max:255'],
-            'primer_apellido' => ['required', 'string', 'max:255'],
-            'segundo_apellido' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', $this->emailUniqueRule()],
+            'nombre' => $nameRules,
+            'primer_apellido' => $nameRules,
+            'segundo_apellido' => $nameRules,
+            'email' => [
+                'required',
+                'string',
+                'email:rfc',
+                'regex:/^[^\s@]+@(?:[^\s@.]+\.)+[A-Za-z]{2,}$/',
+                'max:255',
+                $this->emailUniqueRule(),
+            ],
             'idcargo' => ['required', 'integer', 'exists:cargos,idcargo'],
             'idnivel' => ['required', 'integer', 'exists:niveles,idnivel'],
-            'fecha_contraracion' => ['required', 'date'],
+            'fecha_contraracion' => ['required', 'date', 'before_or_equal:today'],
             'foto' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ];
+    }
+
+    /**
+     * Get custom error messages for validator errors.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'nombre.regex' => 'El nombre solo puede contener letras y espacios.',
+            'primer_apellido.regex' => 'El primer apellido solo puede contener letras y espacios.',
+            'segundo_apellido.regex' => 'El segundo apellido solo puede contener letras y espacios.',
+            'email.regex' => 'El correo electrónico debe incluir un dominio válido (por ejemplo, usuario@dominio.com).',
+            'fecha_contraracion.before_or_equal' => 'La fecha de contratación no puede ser posterior a la fecha actual.',
+            'foto.image' => 'El archivo debe ser una imagen válida.',
+            'foto.mimes' => 'La foto debe ser de tipo JPG, PNG o WEBP.',
+            'foto.max' => 'La foto no debe superar los 2 MB.',
+            'foto.uploaded' => 'La foto no debe superar los 2 MB.',
         ];
     }
 

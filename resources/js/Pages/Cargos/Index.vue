@@ -1,7 +1,9 @@
 <script setup>
-import { Head, Link, router } from '@inertiajs/vue3';
+import { Head, Link } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import ConfirmDeleteModal from '@/Components/ConfirmDeleteModal.vue';
 import Pagination from '@/Components/Pagination.vue';
+import { useConfirmDelete } from '@/Composables/useConfirmDelete';
 
 defineProps({
     cargos: {
@@ -10,10 +12,14 @@ defineProps({
     },
 });
 
+const { deleteModal, openDeleteModal, closeDeleteModal, confirmDelete } = useConfirmDelete();
+
 const destroyCargo = (cargo) => {
-    if (confirm('¿Eliminar este cargo?')) {
-        router.delete(`/cargos/${cargo.idcargo}`);
-    }
+    openDeleteModal({
+        url: `/cargos/${cargo.idcargo}`,
+        title: 'Eliminar cargo',
+        detail: `Cargo: ${cargo.nombre_cargo}`,
+    });
 };
 </script>
 
@@ -72,5 +78,16 @@ const destroyCargo = (cargo) => {
         </div>
 
         <Pagination :links="cargos.links" />
+
+        <ConfirmDeleteModal
+            :show="deleteModal.show"
+            :title="deleteModal.title"
+            :message="deleteModal.message"
+            :detail="deleteModal.detail"
+            :confirm-text="deleteModal.confirmText"
+            :processing="deleteModal.processing"
+            @cancel="closeDeleteModal"
+            @confirm="confirmDelete"
+        />
     </AppLayout>
 </template>

@@ -2,7 +2,9 @@
 import { ref } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import ConfirmDeleteModal from '@/Components/ConfirmDeleteModal.vue';
 import Pagination from '@/Components/Pagination.vue';
+import { useConfirmDelete } from '@/Composables/useConfirmDelete';
 
 const props = defineProps({
     empleados: {
@@ -45,10 +47,18 @@ const initials = (empleado) => {
     return `${a}${b}`.toUpperCase();
 };
 
+const { deleteModal, openDeleteModal, closeDeleteModal, confirmDelete } = useConfirmDelete();
+
+const fullName = (empleado) =>
+    `${empleado.nombre} ${empleado.primer_apellido} ${empleado.segundo_apellido}`;
+
 const softDeleteEmpleado = (empleado) => {
-    if (confirm('¿Enviar este empleado a la papelera?')) {
-        router.delete(`/empleados/${empleado.idempleado}`);
-    }
+    openDeleteModal({
+        url: `/empleados/${empleado.idempleado}`,
+        title: 'Enviar a papelera',
+        detail: `Empleado: ${fullName(empleado)} (se podrá restaurar desde Papelera).`,
+        confirmText: 'Enviar a papelera',
+    });
 };
 
 const restoreEmpleado = (empleado) => {
@@ -56,9 +66,12 @@ const restoreEmpleado = (empleado) => {
 };
 
 const forceDeleteEmpleado = (empleado) => {
-    if (confirm('¿Eliminar permanentemente este empleado? Esta acción no se puede deshacer.')) {
-        router.delete(`/empleados/${empleado.idempleado}/force-delete`);
-    }
+    openDeleteModal({
+        url: `/empleados/${empleado.idempleado}/force-delete`,
+        title: 'Eliminar permanentemente',
+        detail: `Empleado: ${fullName(empleado)}. Esta acción no se puede deshacer.`,
+        confirmText: 'Eliminar definitivo',
+    });
 };
 </script>
 
@@ -213,5 +226,16 @@ const forceDeleteEmpleado = (empleado) => {
         </div>
 
         <Pagination :links="empleados.links" />
+
+        <ConfirmDeleteModal
+            :show="deleteModal.show"
+            :title="deleteModal.title"
+            :message="deleteModal.message"
+            :detail="deleteModal.detail"
+            :confirm-text="deleteModal.confirmText"
+            :processing="deleteModal.processing"
+            @cancel="closeDeleteModal"
+            @confirm="confirmDelete"
+        />
     </AppLayout>
 </template>

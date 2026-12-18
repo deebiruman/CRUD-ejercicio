@@ -22,7 +22,19 @@ class CargoRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'nombre_cargo' => ['required', 'string', 'max:255'],
+            'nombre_cargo' => ['required', 'string', 'max:255', 'regex:/^[\p{L}\s]+$/u'],
+        ];
+    }
+
+    /**
+     * Get custom error messages for validator errors.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'nombre_cargo.regex' => 'El nombre del cargo solo puede contener letras y espacios.',
         ];
     }
 

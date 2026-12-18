@@ -1,6 +1,7 @@
 <script setup>
 import { Head, Link, useForm } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import CargoForm from '@/Components/CargoForm.vue';
 
 const props = defineProps({
     cargo: {
@@ -26,21 +27,7 @@ const submit = () => {
             <h1 class="text-xl font-bold text-slate-900 mb-6">Editar cargo #{{ cargo.idcargo }}</h1>
 
             <form class="space-y-4" @submit.prevent="submit">
-                <div>
-                    <label for="nombre_cargo" class="block text-sm font-medium text-slate-700 mb-1">
-                        Nombre del cargo *
-                    </label>
-                    <input
-                        id="nombre_cargo"
-                        v-model="form.nombre_cargo"
-                        type="text"
-                        required
-                        class="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
-                    >
-                    <p v-if="form.errors.nombre_cargo" class="mt-1 text-xs text-red-600">
-                        {{ form.errors.nombre_cargo }}
-                    </p>
-                </div>
+                <CargoForm :form="form" />
 
                 <div class="flex justify-end gap-2 pt-4">
                     <Link
