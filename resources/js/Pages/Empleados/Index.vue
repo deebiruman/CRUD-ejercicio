@@ -4,7 +4,9 @@ import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import ConfirmDeleteModal from '@/Components/ConfirmDeleteModal.vue';
 import Pagination from '@/Components/Pagination.vue';
+import TableActions from '@/Components/TableActions.vue';
 import { useConfirmDelete } from '@/Composables/useConfirmDelete';
+import { formatDate } from '@/utils/formatters';
 
 const props = defineProps({
     empleados: {
@@ -38,8 +40,6 @@ const formatMoney = (value) => Number(value).toLocaleString('es-MX', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
 });
-
-const formatDate = (value) => (value ? String(value).slice(0, 10) : '—');
 
 const initials = (empleado) => {
     const a = (empleado.nombre ?? '').charAt(0);
@@ -115,7 +115,7 @@ const forceDeleteEmpleado = (empleado) => {
                     <input
                         v-model="searchTerm"
                         type="text"
-                        placeholder="Buscar nombre o correo..."
+                        placeholder="Buscar nombre o cargo..."
                         class="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
                     >
                     <button
@@ -139,17 +139,21 @@ const forceDeleteEmpleado = (empleado) => {
             <table class="min-w-full divide-y divide-slate-200 text-sm">
                 <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
                     <tr>
+                        <th class="px-4 py-3">#</th>
                         <th class="px-4 py-3">Foto</th>
                         <th class="px-4 py-3">Nombre completo</th>
                         <th class="px-4 py-3">Correo</th>
                         <th class="px-4 py-3">Cargo</th>
-                        <th class="px-4 py-3">Nivel / Salario</th>
+                        <th class="px-4 py-3">Salario</th>
                         <th class="px-4 py-3">Contratación</th>
                         <th class="px-4 py-3 text-right">Acciones</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
-                    <tr v-for="empleado in empleados.data" :key="empleado.idempleado" class="hover:bg-slate-50">
+                    <tr v-for="(empleado, index) in empleados.data" :key="empleado.idempleado" class="hover:bg-slate-50">
+                        <td class="px-4 py-3 font-mono text-slate-600">
+                            {{ (empleados.from ?? 1) + index }}
+                        </td>
                         <td class="px-4 py-3">
                             <img
                                 v-if="empleado.foto"
@@ -171,7 +175,7 @@ const forceDeleteEmpleado = (empleado) => {
                         <td class="px-4 py-3 text-slate-700">{{ empleado.cargo?.nombre_cargo ?? '—' }}</td>
                         <td class="px-4 py-3 text-slate-700">
                             <span v-if="empleado.nivel">
-                                Nivel {{ empleado.nivel.idnivel }} (${{ formatMoney(empleado.nivel.salario) }})
+                                ${{ formatMoney(empleado.nivel.salario) }}
                             </span>
                             <span v-else>—</span>
                         </td>
@@ -194,30 +198,16 @@ const forceDeleteEmpleado = (empleado) => {
                                 </button>
                             </template>
                             <template v-else>
-                                <Link
-                                    :href="`/empleados/${empleado.idempleado}`"
-                                    class="text-slate-600 hover:text-slate-900 underline"
-                                >
-                                    Ver
-                                </Link>
-                                <Link
-                                    :href="`/empleados/${empleado.idempleado}/edit`"
-                                    class="text-blue-600 hover:text-blue-800 underline"
-                                >
-                                    Editar
-                                </Link>
-                                <button
-                                    type="button"
-                                    class="text-red-600 hover:text-red-800 underline cursor-pointer"
-                                    @click="softDeleteEmpleado(empleado)"
-                                >
-                                    Eliminar
-                                </button>
+                                <TableActions
+                                    :show-url="`/empleados/${empleado.idempleado}`"
+                                    :edit-url="`/empleados/${empleado.idempleado}/edit`"
+                                    @delete="softDeleteEmpleado(empleado)"
+                                />
                             </template>
                         </td>
                     </tr>
                     <tr v-if="empleados.data.length === 0">
-                        <td colspan="7" class="px-4 py-8 text-center text-slate-500">
+                        <td colspan="8" class="px-4 py-8 text-center text-slate-500">
                             {{ showingTrashed ? 'La papelera está vacía.' : 'No hay empleados registrados.' }}
                         </td>
                     </tr>

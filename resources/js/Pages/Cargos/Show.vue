@@ -22,7 +22,7 @@ const formatMoney = (value) => Number(value).toLocaleString('es-MX', {
         <div class="max-w-3xl mx-auto bg-white rounded-lg border border-slate-200 shadow-xs p-6">
             <div class="flex items-center justify-between mb-6">
                 <div>
-                    <p class="text-xs uppercase tracking-wider text-slate-500">Cargo #{{ cargo.idcargo }}</p>
+                    <p class="text-xs uppercase tracking-wider text-slate-500">Detalle de cargo</p>
                     <h1 class="text-2xl font-bold text-slate-900">{{ cargo.nombre_cargo }}</h1>
                 </div>
                 <div class="flex gap-2">
@@ -57,7 +57,7 @@ const formatMoney = (value) => Number(value).toLocaleString('es-MX', {
                         {{ empleado.nombre }} {{ empleado.primer_apellido }} {{ empleado.segundo_apellido }}
                     </Link>
                     <span class="text-slate-500">
-                        Nivel #{{ empleado.idnivel }} (${{ formatMoney(empleado.nivel?.salario ?? 0) }})
+                        ${{ formatMoney(empleado.nivel?.salario ?? 0) }}
                     </span>
                 </li>
             </ul>

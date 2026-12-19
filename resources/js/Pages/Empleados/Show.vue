@@ -1,6 +1,7 @@
 <script setup>
 import { Head, Link } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
+import { formatDate } from '@/utils/formatters';
 
 const props = defineProps({
     empleado: {
@@ -19,8 +20,6 @@ const formatMoney = (value) => Number(value).toLocaleString('es-MX', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
 });
-
-const formatDate = (value) => (value ? String(value).slice(0, 10) : '—');
 </script>
 
 <template>
@@ -44,7 +43,7 @@ const formatDate = (value) => (value ? String(value).slice(0, 10) : '—');
                     </div>
                     <div>
                         <p class="text-xs uppercase tracking-wider text-slate-500">
-                            Empleado #{{ empleado.idempleado }}
+                            Detalle de empleado
                         </p>
                         <h1 class="text-2xl font-bold text-slate-900">
                             {{ empleado.nombre }} {{ empleado.primer_apellido }} {{ empleado.segundo_apellido }}
@@ -75,10 +74,10 @@ const formatDate = (value) => (value ? String(value).slice(0, 10) : '—');
                     <dd class="font-medium text-slate-900">{{ empleado.cargo?.nombre_cargo ?? '—' }}</dd>
                 </div>
                 <div>
-                    <dt class="text-slate-500">Nivel y salario</dt>
+                    <dt class="text-slate-500">Salario</dt>
                     <dd class="font-medium text-slate-900">
                         <span v-if="empleado.nivel">
-                            Nivel {{ empleado.nivel.idnivel }} — ${{ formatMoney(empleado.nivel.salario) }}
+                            ${{ formatMoney(empleado.nivel.salario) }}
                         </span>
                         <span v-else>—</span>
                     </dd>

@@ -24,7 +24,7 @@ const submit = () => {
 
     <AppLayout>
         <div class="max-w-lg mx-auto bg-white rounded-lg border border-slate-200 shadow-xs p-6">
-            <h1 class="text-xl font-bold text-slate-900 mb-6">Editar cargo #{{ cargo.idcargo }}</h1>
+            <h1 class="text-xl font-bold text-slate-900 mb-6">Editar cargo</h1>
 
             <form class="space-y-4" @submit.prevent="submit">
                 <CargoForm :form="form" />

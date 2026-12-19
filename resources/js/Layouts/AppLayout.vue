@@ -14,7 +14,7 @@ const isActive = (prefix) => currentUrl.value.startsWith(prefix);
         <header class="bg-white border-b border-slate-200 shadow-xs">
             <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
                 <Link href="/empleados" class="text-lg font-semibold text-slate-900">
-                    CRUD Empleados
+                    LEKO SW
                 </Link>
                 <nav class="flex items-center gap-2 sm:gap-4 text-sm font-medium">
                     <Link

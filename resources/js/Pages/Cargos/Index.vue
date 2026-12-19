@@ -3,6 +3,7 @@ import { Head, Link } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import ConfirmDeleteModal from '@/Components/ConfirmDeleteModal.vue';
 import Pagination from '@/Components/Pagination.vue';
+import TableActions from '@/Components/TableActions.vue';
 import { useConfirmDelete } from '@/Composables/useConfirmDelete';
 
 defineProps({
@@ -41,31 +42,23 @@ const destroyCargo = (cargo) => {
             <table class="min-w-full divide-y divide-slate-200 text-sm">
                 <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
                     <tr>
-                        <th class="px-4 py-3">ID</th>
+                        <th class="px-4 py-3">#</th>
                         <th class="px-4 py-3">Nombre del cargo</th>
                         <th class="px-4 py-3">Empleados activos</th>
                         <th class="px-4 py-3 text-right">Acciones</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
-                    <tr v-for="cargo in cargos.data" :key="cargo.idcargo" class="hover:bg-slate-50">
-                        <td class="px-4 py-3 font-mono text-slate-600">{{ cargo.idcargo }}</td>
+                    <tr v-for="(cargo, index) in cargos.data" :key="cargo.idcargo" class="hover:bg-slate-50">
+                        <td class="px-4 py-3 font-mono text-slate-600">{{ (cargos.from ?? 1) + index }}</td>
                         <td class="px-4 py-3 font-medium text-slate-900">{{ cargo.nombre_cargo }}</td>
                         <td class="px-4 py-3 text-slate-600">{{ cargo.empleados_count }}</td>
-                        <td class="px-4 py-3 text-right space-x-2">
-                            <Link :href="`/cargos/${cargo.idcargo}`" class="text-slate-600 hover:text-slate-900 underline">
-                                Ver
-                            </Link>
-                            <Link :href="`/cargos/${cargo.idcargo}/edit`" class="text-blue-600 hover:text-blue-800 underline">
-                                Editar
-                            </Link>
-                            <button
-                                type="button"
-                                class="text-red-600 hover:text-red-800 underline cursor-pointer"
-                                @click="destroyCargo(cargo)"
-                            >
-                                Eliminar
-                            </button>
+                        <td class="px-4 py-3 text-right">
+                            <TableActions
+                                :show-url="`/cargos/${cargo.idcargo}`"
+                                :edit-url="`/cargos/${cargo.idcargo}/edit`"
+                                @delete="destroyCargo(cargo)"
+                            />
                         </td>
                     </tr>
                     <tr v-if="cargos.data.length === 0">

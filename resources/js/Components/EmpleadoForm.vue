@@ -243,8 +243,8 @@ defineExpose({ validate });
                 @blur="validateField('idnivel')"
             >
                 <option value="">Selecciona un nivel</option>
-                <option v-for="nivel in niveles" :key="nivel.idnivel" :value="nivel.idnivel">
-                    Nivel {{ nivel.idnivel }} — ${{ formatMoney(nivel.salario) }}
+                <option v-for="(nivel, index) in niveles" :key="nivel.idnivel" :value="nivel.idnivel">
+                    Nivel {{ index + 1 }} — ${{ formatMoney(nivel.salario) }}
                 </option>
             </select>
             <p v-if="fieldError('idnivel')" class="mt-1 text-xs text-red-600">{{ fieldError('idnivel') }}</p>

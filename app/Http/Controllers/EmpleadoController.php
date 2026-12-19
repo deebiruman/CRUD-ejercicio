@@ -7,6 +7,7 @@ use App\Http\Requests\UpdateEmpleadoRequest;
 use App\Models\Cargo;
 use App\Models\Empleado;
 use App\Models\Nivel;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -32,15 +33,20 @@ class EmpleadoController extends Controller
 
         if ($search !== '') {
             $operator = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
-            $query->whereAny(
-                ['nombre', 'primer_apellido', 'segundo_apellido', 'email'],
-                $operator,
-                '%'.$search.'%',
-            );
+            $term = '%'.$search.'%';
+
+            $query->where(function (Builder $searchQuery) use ($operator, $term): void {
+                $searchQuery
+                    ->whereAny(['nombre', 'primer_apellido', 'segundo_apellido'], $operator, $term)
+                    ->orWhereRaw("CONCAT(nombre, ' ', primer_apellido, ' ', segundo_apellido) {$operator} ?", [$term])
+                    ->orWhereHas('cargo', function (Builder $cargoQuery) use ($operator, $term): void {
+                        $cargoQuery->where('nombre_cargo', $operator, $term);
+                    });
+            });
         }
 
         $empleados = $query
-            ->orderByDesc('idempleado')
+            ->orderBy('idempleado')
             ->paginate(10)
             ->withQueryString();
 
@@ -107,7 +113,7 @@ class EmpleadoController extends Controller
     {
         $data = $request->validated();
         $removePhoto = $request->boolean('eliminar_foto');
-        unset($data['eliminar_foto']);
+        unset($data['eliminar_foto'], $data['foto']);
 
         if ($request->hasFile('foto')) {
             $this->deletePhotoIfExists($empleado->foto);
