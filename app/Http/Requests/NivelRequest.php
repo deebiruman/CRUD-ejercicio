@@ -27,6 +27,18 @@ class NivelRequest extends FormRequest
     }
 
     /**
+     * Get custom error messages for validator errors.
+     *
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'salario.min' => 'El salario no puede ser un valor negativo (debe ser mayor o igual a 0).',
+        ];
+    }
+
+    /**
      * Get custom attributes for validator errors.
      *
      * @return array<string, string>

@@ -56,6 +56,7 @@ class StoreEmpleadoRequest extends FormRequest
             'primer_apellido.regex' => 'El primer apellido solo puede contener letras y espacios.',
             'segundo_apellido.regex' => 'El segundo apellido solo puede contener letras y espacios.',
             'email.regex' => 'El correo electrónico debe incluir un dominio válido (por ejemplo, usuario@dominio.com).',
+            'email.unique' => 'Este correo electrónico ya está registrado.',
             'fecha_contraracion.before_or_equal' => 'La fecha de contratación no puede ser posterior a la fecha actual.',
             'foto.image' => 'El archivo debe ser una imagen válida.',
             'foto.mimes' => 'La foto debe ser de tipo JPG, PNG o WEBP.',

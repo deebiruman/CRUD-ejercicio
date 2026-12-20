@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Cargo;
+use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CargoRequest extends FormRequest
@@ -21,8 +24,26 @@ class CargoRequest extends FormRequest
      */
     public function rules(): array
     {
+        $cargo = $this->route('cargo');
+        $cargoId = $cargo instanceof Cargo ? $cargo->idcargo : $cargo;
+
         return [
-            'nombre_cargo' => ['required', 'string', 'max:255', 'regex:/^[\p{L}\s]+$/u'],
+            'nombre_cargo' => [
+                'required',
+                'string',
+                'max:255',
+                'regex:/^[\p{L}\s]+$/u',
+                function (string $attribute, mixed $value, Closure $fail) use ($cargoId): void {
+                    $exists = Cargo::query()
+                        ->whereRaw('LOWER(nombre_cargo) = LOWER(?)', [(string) $value])
+                        ->when($cargoId !== null, fn (Builder $query): Builder => $query->where('idcargo', '!=', $cargoId))
+                        ->exists();
+
+                    if ($exists) {
+                        $fail('Este cargo ya está registrado.');
+                    }
+                },
+            ],
         ];
     }
 
