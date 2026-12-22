@@ -40,12 +40,12 @@ const destroyCargo = (cargo) => {
 
         <div class="bg-white rounded-lg border border-slate-200 shadow-xs overflow-hidden">
             <table class="min-w-full divide-y divide-slate-200 text-sm">
-                <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <thead class="bg-slate-50 text-center text-xs font-semibold uppercase tracking-wider text-slate-500">
                     <tr>
                         <th class="px-4 py-3">#</th>
                         <th class="px-4 py-3">Nombre del cargo</th>
                         <th class="px-4 py-3">Empleados activos</th>
-                        <th class="px-4 py-3 text-right">Acciones</th>
+                        <th class="px-4 py-3">Acciones</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">

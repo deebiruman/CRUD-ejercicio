@@ -178,7 +178,7 @@ defineExpose({ validate });
         <Link href="/niveles/create" class="font-semibold underline">nivel</Link>.
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
         <div v-for="field in letterFields" :key="field.key">
             <label :for="field.key" class="block text-sm font-medium text-slate-700 mb-1">{{ field.label }}</label>
             <input

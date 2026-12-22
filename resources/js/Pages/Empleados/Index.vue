@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { onUnmounted, ref, watch } from 'vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 import AppLayout from '@/Layouts/AppLayout.vue';
 import ConfirmDeleteModal from '@/Components/ConfirmDeleteModal.vue';
@@ -24,17 +24,56 @@ const props = defineProps({
 });
 
 const searchTerm = ref(props.search);
+let searchDebounceTimer = null;
 
-const submitSearch = () => {
+const clearSearchTimer = () => {
+    if (searchDebounceTimer !== null) {
+        clearTimeout(searchDebounceTimer);
+        searchDebounceTimer = null;
+    }
+};
+
+const runSearch = (rawTerm) => {
     const params = {};
     if (props.showingTrashed) {
         params.trashed = 1;
     }
-    if (searchTerm.value.trim() !== '') {
-        params.buscar = searchTerm.value.trim();
+    const trimmed = rawTerm.trim();
+    if (trimmed !== '') {
+        params.buscar = trimmed;
     }
-    router.get('/empleados', params, { preserveState: true, replace: true });
+    router.get('/empleados', params, {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    });
 };
+
+const submitSearch = () => {
+    clearSearchTimer();
+    runSearch(searchTerm.value);
+};
+
+watch(searchTerm, (newValue) => {
+    clearSearchTimer();
+
+    if (newValue.trim() === props.search) {
+        return;
+    }
+
+    searchDebounceTimer = setTimeout(() => {
+        runSearch(newValue);
+    }, 350);
+});
+
+watch(() => props.search, (newSearch) => {
+    if (newSearch !== searchTerm.value) {
+        clearSearchTimer();
+        searchTerm.value = newSearch;
+    }
+});
+
+onUnmounted(clearSearchTimer);
 
 const formatMoney = (value) => Number(value).toLocaleString('es-MX', {
     minimumFractionDigits: 2,
@@ -136,51 +175,53 @@ const forceDeleteEmpleado = (empleado) => {
         </div>
 
         <div class="bg-white rounded-lg border border-slate-200 shadow-xs overflow-x-auto">
-            <table class="min-w-full divide-y divide-slate-200 text-sm">
-                <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+            <table class="w-full divide-y divide-slate-200 text-sm">
+                <thead class="bg-slate-50 text-center text-xs font-semibold uppercase tracking-wider text-slate-500">
                     <tr>
-                        <th class="px-4 py-3">#</th>
-                        <th class="px-4 py-3">Foto</th>
-                        <th class="px-4 py-3">Nombre completo</th>
-                        <th class="px-4 py-3">Correo</th>
-                        <th class="px-4 py-3">Cargo</th>
-                        <th class="px-4 py-3">Salario</th>
-                        <th class="px-4 py-3">Contratación</th>
-                        <th class="px-4 py-3 text-right">Acciones</th>
+                        <th class="px-3 py-3">#</th>
+                        <th class="px-3 py-3">Foto</th>
+                        <th class="px-3 py-3">Nombre</th>
+                        <th class="px-3 py-3">Primer apellido</th>
+                        <th class="px-3 py-3">Segundo apellido</th>
+                        <th class="px-3 py-3">Correo</th>
+                        <th class="px-3 py-3">Cargo</th>
+                        <th class="px-3 py-3">Salario</th>
+                        <th class="px-3 py-3">Contratación</th>
+                        <th class="px-3 py-3">Acciones</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-200">
                     <tr v-for="(empleado, index) in empleados.data" :key="empleado.idempleado" class="hover:bg-slate-50">
-                        <td class="px-4 py-3 font-mono text-slate-600">
+                        <td class="px-3 py-3 font-mono text-slate-600">
                             {{ (empleados.from ?? 1) + index }}
                         </td>
-                        <td class="px-4 py-3">
+                        <td class="px-3 py-3">
                             <img
                                 v-if="empleado.foto"
                                 :src="`/storage/${empleado.foto}`"
                                 :alt="empleado.nombre"
-                                class="h-10 w-10 rounded-full object-cover border border-slate-200"
+                                class="h-9 w-9 rounded-full object-cover border border-slate-200"
                             >
                             <div
                                 v-else
-                                class="h-10 w-10 rounded-full bg-slate-200 flex items-center justify-center text-xs font-semibold text-slate-600"
+                                class="h-9 w-9 rounded-full bg-slate-200 flex items-center justify-center text-xs font-semibold text-slate-600"
                             >
                                 {{ initials(empleado) }}
                             </div>
                         </td>
-                        <td class="px-4 py-3 font-medium text-slate-900">
-                            {{ empleado.nombre }} {{ empleado.primer_apellido }} {{ empleado.segundo_apellido }}
-                        </td>
-                        <td class="px-4 py-3 text-slate-600">{{ empleado.email }}</td>
-                        <td class="px-4 py-3 text-slate-700">{{ empleado.cargo?.nombre_cargo ?? '—' }}</td>
-                        <td class="px-4 py-3 text-slate-700">
+                        <td class="px-3 py-3 font-medium text-slate-900">{{ empleado.nombre }}</td>
+                        <td class="px-3 py-3 text-slate-800">{{ empleado.primer_apellido }}</td>
+                        <td class="px-3 py-3 text-slate-800">{{ empleado.segundo_apellido }}</td>
+                        <td class="px-3 py-3 text-slate-600 break-all">{{ empleado.email }}</td>
+                        <td class="px-3 py-3 text-slate-700">{{ empleado.cargo?.nombre_cargo ?? '—' }}</td>
+                        <td class="px-3 py-3 text-slate-700 whitespace-nowrap">
                             <span v-if="empleado.nivel">
                                 ${{ formatMoney(empleado.nivel.salario) }}
                             </span>
                             <span v-else>—</span>
                         </td>
-                        <td class="px-4 py-3 text-slate-600">{{ formatDate(empleado.fecha_contraracion) }}</td>
-                        <td class="px-4 py-3 text-right space-x-2 whitespace-nowrap">
+                        <td class="px-3 py-3 text-slate-600 whitespace-nowrap">{{ formatDate(empleado.fecha_contraracion) }}</td>
+                        <td class="px-3 py-3 text-right space-x-2 whitespace-nowrap">
                             <template v-if="showingTrashed">
                                 <button
                                     type="button"
@@ -207,7 +248,7 @@ const forceDeleteEmpleado = (empleado) => {
                         </td>
                     </tr>
                     <tr v-if="empleados.data.length === 0">
-                        <td colspan="8" class="px-4 py-8 text-center text-slate-500">
+                        <td colspan="10" class="px-4 py-8 text-center text-slate-500">
                             {{ showingTrashed ? 'La papelera está vacía.' : 'No hay empleados registrados.' }}
                         </td>
                     </tr>

@@ -41,7 +41,7 @@ const submit = () => {
     <Head title="Nuevo empleado" />
 
     <AppLayout>
-        <div class="max-w-3xl mx-auto bg-white rounded-lg border border-slate-200 shadow-xs p-6">
+        <div class="max-w-5xl mx-auto bg-white rounded-lg border border-slate-200 shadow-xs p-6">
             <h1 class="text-xl font-bold text-slate-900 mb-6">Registrar empleado</h1>
 
             <form class="space-y-4" novalidate @submit.prevent="submit">

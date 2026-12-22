@@ -4,24 +4,22 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\NivelRequest;
 use App\Models\Nivel;
+use App\Services\NivelService;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class NivelController extends Controller
 {
+    public function __construct(private readonly NivelService $nivelService) {}
+
     /**
      * Display a listing of the levels.
      */
     public function index(): Response
     {
-        $niveles = Nivel::query()
-            ->withCount('empleados')
-            ->orderBy('idnivel')
-            ->paginate(10);
-
         return Inertia::render('Niveles/Index', [
-            'niveles' => $niveles,
+            'niveles' => $this->nivelService->paginateWithEmployeeCount(),
         ]);
     }
 
@@ -38,7 +36,7 @@ class NivelController extends Controller
      */
     public function store(NivelRequest $request): RedirectResponse
     {
-        Nivel::create($request->validated());
+        $this->nivelService->create($request->validated());
 
         return redirect()
             ->route('niveles.index')
@@ -50,10 +48,8 @@ class NivelController extends Controller
      */
     public function show(Nivel $nivel): Response
     {
-        $nivel->load(['empleados.cargo']);
-
         return Inertia::render('Niveles/Show', [
-            'nivel' => $nivel,
+            'nivel' => $this->nivelService->loadDetails($nivel),
         ]);
     }
 
@@ -72,7 +68,7 @@ class NivelController extends Controller
      */
     public function update(NivelRequest $request, Nivel $nivel): RedirectResponse
     {
-        $nivel->update($request->validated());
+        $this->nivelService->update($nivel, $request->validated());
 
         return redirect()
             ->route('niveles.index')
@@ -84,13 +80,11 @@ class NivelController extends Controller
      */
     public function destroy(Nivel $nivel): RedirectResponse
     {
-        if ($nivel->empleados()->withTrashed()->exists()) {
+        if (! $this->nivelService->delete($nivel)) {
             return redirect()
                 ->route('niveles.index')
                 ->with('error', 'No se puede eliminar el nivel porque tiene empleados asociados.');
         }
-
-        $nivel->delete();
 
         return redirect()
             ->route('niveles.index')

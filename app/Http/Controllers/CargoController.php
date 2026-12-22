@@ -4,24 +4,22 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\CargoRequest;
 use App\Models\Cargo;
+use App\Services\CargoService;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class CargoController extends Controller
 {
+    public function __construct(private readonly CargoService $cargoService) {}
+
     /**
      * Display a listing of the roles.
      */
     public function index(): Response
     {
-        $cargos = Cargo::query()
-            ->withCount('empleados')
-            ->orderBy('idcargo')
-            ->paginate(10);
-
         return Inertia::render('Cargos/Index', [
-            'cargos' => $cargos,
+            'cargos' => $this->cargoService->paginateWithEmployeeCount(),
         ]);
     }
 
@@ -38,7 +36,7 @@ class CargoController extends Controller
      */
     public function store(CargoRequest $request): RedirectResponse
     {
-        Cargo::create($request->validated());
+        $this->cargoService->create($request->validated());
 
         return redirect()
             ->route('cargos.index')
@@ -50,10 +48,8 @@ class CargoController extends Controller
      */
     public function show(Cargo $cargo): Response
     {
-        $cargo->load(['empleados.nivel']);
-
         return Inertia::render('Cargos/Show', [
-            'cargo' => $cargo,
+            'cargo' => $this->cargoService->loadDetails($cargo),
         ]);
     }
 
@@ -72,7 +68,7 @@ class CargoController extends Controller
      */
     public function update(CargoRequest $request, Cargo $cargo): RedirectResponse
     {
-        $cargo->update($request->validated());
+        $this->cargoService->update($cargo, $request->validated());
 
         return redirect()
             ->route('cargos.index')
@@ -84,13 +80,11 @@ class CargoController extends Controller
      */
     public function destroy(Cargo $cargo): RedirectResponse
     {
-        if ($cargo->empleados()->withTrashed()->exists()) {
+        if (! $this->cargoService->delete($cargo)) {
             return redirect()
                 ->route('cargos.index')
                 ->with('error', 'No se puede eliminar el cargo porque tiene empleados asociados.');
         }
-
-        $cargo->delete();
 
         return redirect()
             ->route('cargos.index')

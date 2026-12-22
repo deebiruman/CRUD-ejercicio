@@ -4,19 +4,17 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\StoreEmpleadoRequest;
 use App\Http\Requests\UpdateEmpleadoRequest;
-use App\Models\Cargo;
 use App\Models\Empleado;
-use App\Models\Nivel;
-use Illuminate\Database\Eloquent\Builder;
+use App\Services\EmpleadoService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class EmpleadoController extends Controller
 {
+    public function __construct(private readonly EmpleadoService $empleadoService) {}
+
     /**
      * Display a listing of the employees (active or soft-deleted).
      */
@@ -25,33 +23,8 @@ class EmpleadoController extends Controller
         $showingTrashed = $request->boolean('trashed');
         $search = trim((string) $request->query('buscar', ''));
 
-        $query = Empleado::query()->with(['cargo', 'nivel']);
-
-        if ($showingTrashed) {
-            $query->onlyTrashed();
-        }
-
-        if ($search !== '') {
-            $operator = DB::connection()->getDriverName() === 'pgsql' ? 'ilike' : 'like';
-            $term = '%'.$search.'%';
-
-            $query->where(function (Builder $searchQuery) use ($operator, $term): void {
-                $searchQuery
-                    ->whereAny(['nombre', 'primer_apellido', 'segundo_apellido'], $operator, $term)
-                    ->orWhereRaw("CONCAT(nombre, ' ', primer_apellido, ' ', segundo_apellido) {$operator} ?", [$term])
-                    ->orWhereHas('cargo', function (Builder $cargoQuery) use ($operator, $term): void {
-                        $cargoQuery->where('nombre_cargo', $operator, $term);
-                    });
-            });
-        }
-
-        $empleados = $query
-            ->orderBy('idempleado')
-            ->paginate(10)
-            ->withQueryString();
-
         return Inertia::render('Empleados/Index', [
-            'empleados' => $empleados,
+            'empleados' => $this->empleadoService->paginate($showingTrashed, $search),
             'showingTrashed' => $showingTrashed,
             'search' => $search,
         ]);
@@ -62,7 +35,7 @@ class EmpleadoController extends Controller
      */
     public function create(): Response
     {
-        return Inertia::render('Empleados/Create', $this->formSelectOptions());
+        return Inertia::render('Empleados/Create', $this->empleadoService->formSelectOptions());
     }
 
     /**
@@ -70,13 +43,7 @@ class EmpleadoController extends Controller
      */
     public function store(StoreEmpleadoRequest $request): RedirectResponse
     {
-        $data = $request->validated();
-
-        if ($request->hasFile('foto')) {
-            $data['foto'] = $request->file('foto')->store('empleados', 'public');
-        }
-
-        Empleado::create($data);
+        $this->empleadoService->create($request->validated(), $request->file('foto'));
 
         return redirect()
             ->route('empleados.index')
@@ -88,10 +55,8 @@ class EmpleadoController extends Controller
      */
     public function show(Empleado $empleado): Response
     {
-        $empleado->load(['cargo', 'nivel']);
-
         return Inertia::render('Empleados/Show', [
-            'empleado' => $empleado,
+            'empleado' => $this->empleadoService->loadDetails($empleado),
         ]);
     }
 
@@ -102,7 +67,7 @@ class EmpleadoController extends Controller
     {
         return Inertia::render('Empleados/Edit', [
             'empleado' => $empleado,
-            ...$this->formSelectOptions(),
+            ...$this->empleadoService->formSelectOptions(),
         ]);
     }
 
@@ -111,19 +76,12 @@ class EmpleadoController extends Controller
      */
     public function update(UpdateEmpleadoRequest $request, Empleado $empleado): RedirectResponse
     {
-        $data = $request->validated();
-        $removePhoto = $request->boolean('eliminar_foto');
-        unset($data['eliminar_foto'], $data['foto']);
-
-        if ($request->hasFile('foto')) {
-            $this->deletePhotoIfExists($empleado->foto);
-            $data['foto'] = $request->file('foto')->store('empleados', 'public');
-        } elseif ($removePhoto) {
-            $this->deletePhotoIfExists($empleado->foto);
-            $data['foto'] = null;
-        }
-
-        $empleado->update($data);
+        $this->empleadoService->update(
+            $empleado,
+            $request->validated(),
+            $request->file('foto'),
+            $request->boolean('eliminar_foto'),
+        );
 
         return redirect()
             ->route('empleados.index')
@@ -135,7 +93,7 @@ class EmpleadoController extends Controller
      */
     public function destroy(Empleado $empleado): RedirectResponse
     {
-        $empleado->delete();
+        $this->empleadoService->softDelete($empleado);
 
         return redirect()
             ->route('empleados.index')
@@ -147,8 +105,7 @@ class EmpleadoController extends Controller
      */
     public function restore(int $idempleado): RedirectResponse
     {
-        $empleado = Empleado::onlyTrashed()->findOrFail($idempleado);
-        $empleado->restore();
+        $this->empleadoService->restore($idempleado);
 
         return redirect()
             ->route('empleados.index', ['trashed' => 1])
@@ -160,35 +117,10 @@ class EmpleadoController extends Controller
      */
     public function forceDelete(int $idempleado): RedirectResponse
     {
-        $empleado = Empleado::onlyTrashed()->findOrFail($idempleado);
-        $this->deletePhotoIfExists($empleado->foto);
-        $empleado->forceDelete();
+        $this->empleadoService->forceDelete($idempleado);
 
         return redirect()
             ->route('empleados.index', ['trashed' => 1])
             ->with('success', 'Empleado eliminado permanentemente.');
-    }
-
-    /**
-     * Retrieve select options shared by the employee create and edit views.
-     *
-     * @return array<string, mixed>
-     */
-    private function formSelectOptions(): array
-    {
-        return [
-            'cargos' => Cargo::query()->orderBy('nombre_cargo')->get(),
-            'niveles' => Nivel::query()->orderBy('idnivel')->get(),
-        ];
-    }
-
-    /**
-     * Delete an employee photo from the public disk if it exists.
-     */
-    private function deletePhotoIfExists(?string $photoPath): void
-    {
-        if ($photoPath !== null && Storage::disk('public')->exists($photoPath)) {
-            Storage::disk('public')->delete($photoPath);
-        }
     }
 }

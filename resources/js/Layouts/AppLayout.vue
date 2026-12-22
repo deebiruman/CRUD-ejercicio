@@ -12,7 +12,7 @@ const isActive = (prefix) => currentUrl.value.startsWith(prefix);
 <template>
     <div class="bg-slate-50 text-slate-800 min-h-screen">
         <header class="bg-white border-b border-slate-200 shadow-xs">
-            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
                 <Link href="/empleados" class="text-lg font-semibold text-slate-900">
                     LEKO
                 </Link>
@@ -54,7 +54,7 @@ const isActive = (prefix) => currentUrl.value.startsWith(prefix);
             </div>
         </header>
 
-        <main class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <main class="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8">
             <div
                 v-if="flash.success"
                 class="mb-6 rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"
